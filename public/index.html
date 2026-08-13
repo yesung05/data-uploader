@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dataset Uploader</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <h1>AI 학습용 사진 업로드</h1>
+        <p>사람별 폴더로 이미지를 빠르게 모아볼 수 있습니다.</p>
+      </header>
+
+      <main class="panel">
+        <form id="uploadForm" class="upload-form">
+          <label for="personName">사람 이름 / ID</label>
+          <input
+            id="personName"
+            name="person"
+            type="text"
+            placeholder="예: 홍길동 또는 user_001"
+            required
+          />
+
+          <label for="imageInput">사진 선택</label>
+          <input
+            id="imageInput"
+            name="images"
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            multiple
+          />
+
+          <div class="upload-meta">
+            <span>허용 형식: JPG, PNG, WEBP</span>
+            <span>최대 파일 크기: 18MB</span>
+          </div>
+
+          <button type="submit">업로드 시작</button>
+        </form>
+
+        <div id="uploadStatus" class="status-box" aria-live="polite"></div>
+      </main>
+
+      <section class="folder-section">
+        <div class="section-header">
+          <h2>업로드된 폴더</h2>
+          <button id="refreshButton" class="secondary-button" type="button">새로고침</button>
+        </div>
+        <div id="folderList" class="folder-grid"></div>
+      </section>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
