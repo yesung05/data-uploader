@@ -43,8 +43,16 @@ const storage = multer.diskStorage({
 const upload = multer({
   storage,
   limits: {
-    fileSize: 500 * 1024 * 1024,
+    // Cloudflare's request limit is 100 MB. Keep a margin for multipart data.
+    fileSize: 95 * 1024 * 1024,
     files: 200,
+  },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/') || isImageFile(file.originalname)) {
+      cb(null, true);
+      return;
+    }
+    cb(new Error('Only image files are allowed.'));
   },
 });
 
@@ -59,7 +67,7 @@ app.get('/api/folders', (req, res) => {
       const folderPath = path.join(uploadsDir, entry.name);
       const files = fs
         .readdirSync(folderPath)
-        .filter((fileName) => fs.statSync(path.join(folderPath, fileName)).isFile());
+        .filter((fileName) => fs.statSync(path.join(folderPath, fileName)).isFile() && isImageFile(fileName));
 
       const previewFile = files.find(isImageFile);
       const preview = previewFile
@@ -87,7 +95,7 @@ app.get('/api/folders/:name', (req, res) => {
 
   const files = fs
     .readdirSync(folderPath, { withFileTypes: true })
-    .filter((entry) => entry.isFile())
+    .filter((entry) => entry.isFile() && isImageFile(entry.name))
     .map((entry) => {
       const filePath = path.join(folderPath, entry.name);
       return {
@@ -109,7 +117,7 @@ app.post('/api/upload', (req, res) => {
       let message = 'Upload failed.';
 
       if (err.code === 'LIMIT_FILE_SIZE') {
-        message = 'Each file must be 500MB or smaller.';
+        message = 'Each file must be 95MB or smaller.';
       }
 
       if (err.code === 'LIMIT_FILE_COUNT') {
