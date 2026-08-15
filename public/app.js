@@ -3,6 +3,12 @@ const uploadStatus = document.getElementById('uploadStatus');
 const folderList = document.getElementById('folderList');
 const refreshButton = document.getElementById('refreshButton');
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>'"]/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;',
+  }[character]));
+}
+
 function setStatus(message, type = '') {
   uploadStatus.textContent = message;
   uploadStatus.className = `status-box ${type}`.trim();
@@ -21,16 +27,16 @@ async function loadFolders() {
     folderList.innerHTML = folders
       .map((folder) => {
         const preview = folder.preview
-          ? `<img src="${folder.preview}" alt="${folder.name} preview" />`
+          ? `<img src="${folder.preview}" alt="${escapeHtml(folder.name)} 미리보기" />`
           : '<div style="height:170px; display:flex; align-items:center; justify-content:center; color:#6b7280; background:#e5e7eb;">No preview</div>';
 
         return `
           <article class="folder-card">
             ${preview}
             <div class="folder-content">
-              <div class="folder-name">${folder.name}</div>
-              <div class="folder-meta">사진 ${folder.count}장</div>
-              <a class="folder-link" href="/uploads/${encodeURIComponent(folder.name)}" target="_blank" rel="noreferrer">폴더 열기</a>
+              <div class="folder-name">${escapeHtml(folder.name)}</div>
+              <div class="folder-meta">파일 ${folder.count}개</div>
+              <a class="folder-link" href="/folder.html?name=${encodeURIComponent(folder.name)}">폴더 열기</a>
             </div>
           </article>
         `;
@@ -81,7 +87,7 @@ uploadForm.addEventListener('submit', async (event) => {
       return;
     }
 
-    setStatus(`${result.person}님 데이터 ${result.count}장이 업로드되었습니다.`, 'success');
+    setStatus(`${result.person}님 데이터 파일 ${result.count}개가 업로드되었습니다.`, 'success');
     uploadForm.reset();
     await loadFolders();
   } catch (error) {

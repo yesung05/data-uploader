@@ -6,6 +6,10 @@ const fs = require('fs');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const uploadsDir = path.join(__dirname, 'uploads');
+const imageExtensions = new Set([
+  '.jpg', '.jpeg', '.jpe', '.jfif', '.png', '.gif', '.webp', '.avif',
+  '.bmp', '.svg', '.ico', '.tif', '.tiff', '.heic', '.heif',
+]);
 
 fs.mkdirSync(uploadsDir, { recursive: true });
 
@@ -15,6 +19,10 @@ function sanitizeName(raw) {
     .replace(/[\\/:*?"<>|]/g, '_')
     .replace(/\s+/g, '_')
     .slice(0, 80) || 'unknown';
+}
+
+function isImageFile(fileName) {
+  return imageExtensions.has(path.extname(fileName).toLowerCase());
 }
 
 const storage = multer.diskStorage({
@@ -35,19 +43,8 @@ const storage = multer.diskStorage({
 const upload = multer({
   storage,
   limits: {
-    fileSize: 18 * 1024 * 1024,
+    fileSize: 500 * 1024 * 1024,
     files: 200,
-  },
-  fileFilter: (req, file, cb) => {
-    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
-    const ext = path.extname(file.originalname || '').toLowerCase();
-
-    if (allowedExts.includes(ext)) {
-      cb(null, true);
-      return;
-    }
-
-    cb(new Error('Only JPG, JPEG, PNG, and WEBP files are allowed.'));
   },
 });
 
@@ -62,10 +59,11 @@ app.get('/api/folders', (req, res) => {
       const folderPath = path.join(uploadsDir, entry.name);
       const files = fs
         .readdirSync(folderPath)
-        .filter((fileName) => /\.(jpe?g|png|webp)$/i.test(fileName));
+        .filter((fileName) => fs.statSync(path.join(folderPath, fileName)).isFile());
 
-      const preview = files[0]
-        ? `/uploads/${encodeURIComponent(entry.name)}/${encodeURIComponent(files[0])}`
+      const previewFile = files.find(isImageFile);
+      const preview = previewFile
+        ? `/uploads/${encodeURIComponent(entry.name)}/${encodeURIComponent(previewFile)}`
         : null;
 
       return {
@@ -79,13 +77,39 @@ app.get('/api/folders', (req, res) => {
   res.json(people);
 });
 
+app.get('/api/folders/:name', (req, res) => {
+  const folderName = sanitizeName(req.params.name);
+  const folderPath = path.join(uploadsDir, folderName);
+
+  if (!fs.existsSync(folderPath) || !fs.statSync(folderPath).isDirectory()) {
+    return res.status(404).json({ success: false, message: 'Folder not found.' });
+  }
+
+  const files = fs
+    .readdirSync(folderPath, { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => {
+      const filePath = path.join(folderPath, entry.name);
+      return {
+        name: entry.name,
+        url: `/uploads/${encodeURIComponent(folderName)}/${encodeURIComponent(entry.name)}`,
+        isImage: isImageFile(entry.name),
+        size: fs.statSync(filePath).size,
+        uploadedAt: fs.statSync(filePath).mtime.toISOString(),
+      };
+    })
+    .sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+
+  res.json({ name: folderName, count: files.length, files });
+});
+
 app.post('/api/upload', (req, res) => {
   upload.array('images', 200)(req, res, (err) => {
     if (err instanceof multer.MulterError) {
       let message = 'Upload failed.';
 
       if (err.code === 'LIMIT_FILE_SIZE') {
-        message = 'Each file must be 18MB or smaller.';
+        message = 'Each file must be 500MB or smaller.';
       }
 
       if (err.code === 'LIMIT_FILE_COUNT') {

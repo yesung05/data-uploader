@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>&#54260;&#45908; &#48372;&#44592; &middot; AI &#54617;&#49845; &#49324;&#51652; &#50629;&#47196;&#45908;</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="container folder-page">
+      <a class="back-link" href="/">&larr; &#47784;&#46304; &#54260;&#45908;</a>
+      <div class="folder-page-header">
+        <div>
+          <p class="eyebrow">DATASET FOLDER</p>
+          <h1 id="folderTitle">&#54260;&#45908; &#48520;&#47084;&#50724;&#45716; &#51473;...</h1>
+          <p id="folderSummary" class="folder-summary"></p>
+        </div>
+        <button id="folderRefreshButton" class="secondary-button" type="button">&#49352;&#47196;&#44256;&#52840;</button>
+      </div>
+      <div id="imageGallery" class="image-gallery" aria-live="polite"></div>
+    </main>
+    <dialog id="imageDialog" class="image-dialog">
+      <button id="closeDialog" class="close-dialog" type="button" aria-label="&#45803;&#44592;">&times;</button>
+      <img id="dialogImage" alt="&#49440;&#53469;&#54620; &#49324;&#51652;" />
+      <p id="dialogCaption"></p>
+    </dialog>
+    <script src="/folder.js"></script>
+  </body>
+</html>
